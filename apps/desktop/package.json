@@ -1,0 +1,40 @@
+{
+  "name": "@zassist/desktop",
+  "version": "0.3.0",
+  "private": true,
+  "description": "ZAssist Windows Desktop Application (Electron)",
+  "main": "dist-electron/main/main.js",
+  "scripts": {
+    "start": "npm run dev",
+    "dev:renderer": "vite --port 5173 --strictPort",
+    "dev:electron": "tsc -p tsconfig.electron.json && wait-on http://localhost:5173 && node scripts/launch-electron.mjs --dev",
+    "dev": "concurrently -k \"npm run dev:renderer\" \"npm run dev:electron\"",
+    "setup:whisper": "node scripts/setup-offline-whisper.js",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "build:renderer": "vite build",
+    "build:electron": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:renderer && npm run build:electron",
+    "dist": "npm run build && electron-builder --win",
+    "dist:win": "npm run build && electron-builder --win nsis --x64"
+  },
+  "dependencies": {
+    "lucide-react": "^0.475.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "uiohook-napi": "^1.5.5"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.9",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^35.1.5",
+    "electron-builder": "^26.0.12",
+    "postcss": "^8.5.3",
+    "tailwindcss": "^4.0.9",
+    "typescript": "^5.7.3",
+    "vite": "^6.2.0",
+    "wait-on": "^8.0.3"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "zassist",
+  "private": true,
+  "version": "0.1.0",
+  "description": "ZAssist — Chrome Voice Productivity Extension powered by Google Gemini and Supabase",
+  "scripts": {
+    "dev:backend": "npm --prefix apps/backend run dev",
+    "build:backend": "npm --prefix apps/backend run build",
+    "start:backend": "npm --prefix apps/backend run start",
+    "dev:extension": "npm --prefix apps/extension run dev",
+    "build:extension": "npm --prefix apps/extension run build",
+    "dev:desktop": "npm --prefix apps/desktop run dev",
+    "build:desktop": "npm --prefix apps/desktop run build",
+    "dist:desktop": "npm --prefix apps/desktop run dist:win",
+    "typecheck": "npm --prefix apps/backend run typecheck && npm --prefix apps/extension run typecheck && npm --prefix apps/desktop run typecheck"
+  }
+}

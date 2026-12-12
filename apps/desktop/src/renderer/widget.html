@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ZAssist Badge</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: transparent;
+        font-family:
+          'Inter',
+          system-ui,
+          -apple-system,
+          'Segoe UI',
+          sans-serif;
+      }
+
+      .root {
+        position: relative;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* Anchored 76x76 badge slot at bottom-right */
+      .stage {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        width: 76px;
+        height: 76px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .badge {
+        width: 56px;
+        height: 56px;
+        border-radius: 9999px;
+        border: 1.5px solid rgba(20, 184, 166, 0.38);
+        background: rgba(24, 24, 27, 0.96);
+        box-shadow:
+          0 8px 20px rgba(0, 0, 0, 0.3),
+          0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        position: relative;
+        cursor: pointer;
+        transition:
+          transform 160ms ease,
+          border-color 180ms ease,
+          box-shadow 180ms ease;
+      }
+
+      .badge:hover {
+        transform: scale(1.05);
+      }
+
+      .badge:active {
+        transform: scale(0.95);
+      }
+
+      .ring {
+        position: absolute;
+        inset: -5px;
+        border-radius: 9999px;
+        pointer-events: none;
+        opacity: 0;
+        border: 2px solid transparent;
+      }
+
+      .stage[data-state='idle'] .badge {
+        animation: breathe 3.4s ease-in-out infinite;
+      }
+
+      @keyframes breathe {
+        0%,
+        100% {
+          box-shadow:
+            0 6px 18px rgba(0, 0, 0, 0.28),
+            0 0 0 0 rgba(20, 184, 166, 0.22);
+        }
+        50% {
+          box-shadow:
+            0 8px 22px rgba(0, 0, 0, 0.34),
+            0 0 14px 2px rgba(20, 184, 166, 0.3);
+        }
+      }
+
+      .stage[data-state='listening'] .badge,
+      .stage[data-state='notetaker'] .badge {
+        border-color: #14b8a6;
+        box-shadow:
+          0 8px 22px rgba(5, 150, 105, 0.4),
+          0 0 0 3px rgba(20, 184, 166, 0.24);
+      }
+
+      .stage[data-state='listening'] .ring,
+      .stage[data-state='notetaker'] .ring {
+        opacity: 1;
+        border-color: rgba(20, 184, 166, 0.78);
+        animation: pulseRing 1.25s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      }
+
+      @keyframes pulseRing {
+        0% {
+          transform: scale(0.94);
+          opacity: 0.85;
+        }
+        100% {
+          transform: scale(1.24);
+          opacity: 0;
+        }
+      }
+
+      .stage[data-state='locked'] .badge {
+        border-color: #10b981;
+        border-width: 2.5px;
+        box-shadow:
+          0 8px 24px rgba(5, 150, 105, 0.48),
+          0 0 0 4px rgba(16, 185, 129, 0.24);
+      }
+
+      .stage[data-state='locked'] .ring {
+        opacity: 1;
+        border-color: #059669;
+      }
+
+      .stage[data-state='processing'] .badge {
+        border-color: rgba(20, 184, 166, 0.45);
+      }
+
+      .stage[data-state='processing'] .ring {
+        opacity: 1;
+        border-color: rgba(20, 184, 166, 0.18);
+        border-top-color: #14b8a6;
+        border-right-color: #10b981;
+        animation: spinRing 0.85s linear infinite;
+      }
+
+      @keyframes spinRing {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      .z-svg {
+        width: 28px;
+        height: 28px;
+        transition: opacity 150ms ease, transform 150ms ease;
+      }
+
+      .stage[data-state='listening'] .z-svg,
+      .stage[data-state='locked'] .z-svg {
+        opacity: 0.2;
+        transform: scale(0.9);
+      }
+
+      .stage[data-state='processing'] .z-svg,
+      .stage[data-state='notetaker'] .z-svg {
+        opacity: 0.85;
+      }
+
+      .waveform {
+        position: absolute;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        pointer-events: none;
+      }
+
+      .stage[data-state='listening'] .waveform,
+      .stage[data-state='locked'] .waveform {
+        display: flex;
+      }
+
+      .bar {
+        width: 3.5px;
+        height: 8px;
+        border-radius: 9999px;
+        background: linear-gradient(180deg, #5eead4 0%, #10b981 100%);
+        transition: height 75ms ease-out;
+      }
+
+      .lock-pill {
+        position: absolute;
+        right: -2px;
+        bottom: -2px;
+        width: 19px;
+        height: 19px;
+        border-radius: 9999px;
+        background: #059669;
+        border: 2px solid #18181b;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      }
+
+      .stage[data-state='locked'] .lock-pill {
+        display: flex;
+      }
+
+      /* Active Recording / Locked / Notetaker Capsule inside 168x76 expanded window */
+      .live-capsule {
+        position: fixed;
+        right: 76px;
+        bottom: 17px;
+        width: 88px;
+        display: none;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        padding: 6px 9px;
+        border-radius: 12px;
+        background: rgba(24, 24, 27, 0.96);
+        border: 1px solid rgba(20, 184, 166, 0.45);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+        color: #f4f4f5;
+      }
+
+      .live-capsule.visible {
+        display: flex;
+      }
+
+      .live-capsule[data-state='locked'] {
+        border-color: rgba(16, 185, 129, 0.65);
+      }
+
+      .live-top {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #5eead4;
+      }
+
+      .live-capsule[data-state='locked'] .live-top {
+        color: #34d399;
+      }
+
+      .live-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 9999px;
+        background: #14b8a6;
+        animation: pulseDot 1s ease-in-out infinite;
+      }
+
+      .live-dot.red {
+        background: #f43f5e;
+      }
+
+      @keyframes pulseDot {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.35;
+        }
+      }
+
+      .live-timer {
+        font-size: 13px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.1;
+        color: #ffffff;
+      }
+
+      /* Brief 2-Second "Inserted" Confirmation Pill */
+      .inserted-pill {
+        position: fixed;
+        right: 78px;
+        bottom: 22px;
+        display: none;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 11px;
+        border-radius: 9999px;
+        background: rgba(24, 24, 27, 0.96);
+        border: 1px solid rgba(16, 185, 129, 0.55);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+        color: #6ee7b7;
+        font-size: 11px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+
+      .inserted-pill.visible {
+        display: flex;
+      }
+
+      /* Compact hover pill */
+      .hover-pill {
+        position: fixed;
+        right: 78px;
+        bottom: 21px;
+        display: none;
+        align-items: center;
+        gap: 5px;
+        padding: 4px 6px;
+        border-radius: 9999px;
+        background: rgba(24, 24, 27, 0.95);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .hover-pill.visible {
+        display: flex;
+      }
+
+      .pill-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: none;
+        background: rgba(255, 255, 255, 0.08);
+        color: #f4f4f5;
+        border-radius: 9999px;
+        font-size: 11px;
+        font-weight: 600;
+        padding: 5px 9px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background 140ms ease;
+      }
+
+      .pill-btn:hover {
+        background: rgba(20, 184, 166, 0.35);
+      }
+
+      /* Compact 240px Floating Menu (Quick History ABOVE Notetaker) */
+      .floating-menu {
+        position: fixed;
+        right: 8px;
+        bottom: 80px;
+        width: 240px;
+        max-width: 240px;
+        max-height: 344px;
+        display: none;
+        flex-direction: column;
+        border-radius: 14px;
+        background: rgba(24, 24, 27, 0.98);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+        color: #f4f4f5;
+        overflow: hidden;
+      }
+
+      .floating-menu.visible {
+        display: flex;
+      }
+
+      .menu-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .menu-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #5eead4;
+      }
+
+      .icon-close {
+        border: none;
+        background: transparent;
+        color: #a1a1aa;
+        padding: 2px;
+        border-radius: 6px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .icon-close:hover {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      .history-list {
+        list-style: none;
+        margin: 0;
+        padding: 6px;
+        overflow-y: auto;
+        max-height: 205px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .history-empty {
+        margin: 0;
+        padding: 12px 8px;
+        font-size: 11px;
+        color: #a1a1aa;
+        text-align: center;
+      }
+
+      .history-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        padding: 6px 7px;
+        border-radius: 9px;
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .history-item:hover {
+        border-color: rgba(20, 184, 166, 0.35);
+      }
+
+      .history-body {
+        min-width: 0;
+        flex: 1;
+      }
+
+      .history-text {
+        margin: 0;
+        font-size: 11px;
+        line-height: 1.3;
+        color: #f4f4f5;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .history-time {
+        margin-top: 2px;
+        font-size: 9.5px;
+        color: #a1a1aa;
+      }
+
+      .history-actions {
+        display: flex;
+        align-items: center;
+        gap: 3px;
+        flex-shrink: 0;
+      }
+
+      .icon-action-btn {
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.08);
+        color: #e4e4e7;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+
+      .icon-action-btn:hover {
+        background: #0d9488;
+        color: #ffffff;
+      }
+
+      .icon-action-btn.done {
+        background: #059669;
+        color: #ffffff;
+      }
+
+      .menu-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 7px;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+      }
+
+      .menu-nav-btn {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        border: none;
+        border-radius: 8px;
+        padding: 6px 9px;
+        font-size: 11.5px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: left;
+      }
+
+      .menu-nav-primary {
+        background: rgba(13, 148, 136, 0.25);
+        border: 1px solid rgba(20, 184, 166, 0.45);
+        color: #99f6e4;
+      }
+
+      .menu-nav-primary:hover {
+        background: rgba(13, 148, 136, 0.42);
+      }
+
+      .menu-nav-row {
+        display: flex;
+        gap: 4px;
+      }
+
+      .menu-nav-secondary {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.06);
+        color: #e4e4e7;
+        justify-content: center;
+        font-size: 11px;
+        padding: 5px 7px;
+      }
+
+      .menu-nav-secondary:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+
+      .menu-nav-danger:hover {
+        background: rgba(225, 29, 72, 0.35);
+        color: #fecdd3;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root" class="root">
+      <!-- Compact 240px Floating Menu: Quick History ABOVE Notetaker -->
+      <div id="floating-menu" class="floating-menu" role="dialog" aria-label="ZAssist Menu">
+        <div class="menu-header">
+          <span class="menu-title">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15 14" />
+            </svg>
+            Quick History
+          </span>
+          <button id="menu-close-btn" class="icon-close" type="button" title="Close">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <ul id="history-list" class="history-list"></ul>
+
+        <div class="menu-footer">
+          <button id="menu-notetaker-btn" class="menu-nav-btn menu-nav-primary" type="button">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+            Start Notetaker
+          </button>
+
+          <div class="menu-nav-row">
+            <button id="menu-dashboard-btn" class="menu-nav-btn menu-nav-secondary" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="9" rx="1" />
+                <rect x="14" y="3" width="7" height="5" rx="1" />
+                <rect x="14" y="12" width="7" height="9" rx="1" />
+                <rect x="3" y="16" width="7" height="5" rx="1" />
+              </svg>
+              Dashboard
+            </button>
+            <button id="menu-quit-btn" class="menu-nav-btn menu-nav-secondary menu-nav-danger" type="button">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18.36 6.64a9 9 0 1 1-12.73 0" />
+                <line x1="12" y1="2" x2="12" y2="12" />
+              </svg>
+              Quit ZAssist
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hover Action Pill -->
+      <div id="hover-pill" class="hover-pill">
+        <button id="hover-menu-btn" class="pill-btn" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 14" />
+          </svg>
+          History
+        </button>
+        <button id="hover-notetaker-btn" class="pill-btn" type="button">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+          </svg>
+          Notetaker
+        </button>
+      </div>
+
+      <!-- Brief 2-Second "Inserted" Confirmation Pill -->
+      <div id="inserted-pill" class="inserted-pill" role="status" aria-live="polite">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12" />
+        </svg>
+        Inserted
+      </div>
+
+      <!-- Active Listening / Locked / Notetaker Capsule inside 168x76 expanded window -->
+      <div id="live-capsule" class="live-capsule" data-state="idle">
+        <div class="live-top">
+          <span id="live-indicator"></span>
+          <span id="live-label">Hold</span>
+        </div>
+        <div id="live-timer" class="live-timer">00:00</div>
+      </div>
+
+      <!-- Anchored 76x76 Scribbly-Z Badge -->
+      <div id="stage" class="stage" data-state="idle">
+        <button
+          id="badge-btn"
+          class="badge"
+          type="button"
+          title="Hold Alt+Z to dictate · Hold Alt + press Z twice to lock · Press Z to stop · Right-click for menu"
+        >
+          <span class="ring"></span>
+
+          <svg
+            class="z-svg"
+            viewBox="0 0 64 64"
+            fill="none"
+            xmlns="http://www.w3.org/2000/svg"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="zGrad" x1="8" y1="10" x2="56" y2="54" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#14B8A6" />
+                <stop offset="100%" stop-color="#059669" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M14 17.5C23.5 14.8 39.2 13.6 49.4 15.6C51.4 16 51.8 18.2 49.8 20.1C40.2 29.2 25.4 39.8 14.8 48.2C13.2 49.5 14.3 51.4 16.5 51.1C27.2 49.6 39.6 47.4 51.2 48.6"
+              stroke="url(#zGrad)"
+              stroke-width="6.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M17.5 13.5C27.8 11.4 39.8 11.2 47.2 12.6M20.2 53.4C29.4 51.7 39.5 50.8 48.8 51.8"
+              stroke="#5EEAD4"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              opacity="0.72"
+            />
+            <path
+              d="M23 32.8C29.2 31.2 35.8 30.8 41.5 31.5"
+              stroke="#34D399"
+              stroke-width="2.4"
+              stroke-linecap="round"
+              opacity="0.65"
+            />
+          </svg>
+
+          <div class="waveform" aria-hidden="true">
+            <span class="bar" data-bar="0"></span>
+            <span class="bar" data-bar="1"></span>
+            <span class="bar" data-bar="2"></span>
+            <span class="bar" data-bar="3"></span>
+          </div>
+
+          <span class="lock-pill" aria-hidden="true">
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="11" width="16" height="10" rx="2" />
+              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+            </svg>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <script type="module" src="./widget.ts"></script>
+  </body>
+</html>

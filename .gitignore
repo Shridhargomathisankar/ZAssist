@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Environment variables
+.env
+.env.local
+apps/backend/.env
+apps/extension/.env
+
+# Build outputs
+/dist/
+/build/
+.output/
+.wxt/
+apps/backend/dist/
+apps/extension/.output/
+apps/extension/.wxt/
+apps/desktop/dist-electron/
+apps/desktop/dist-renderer/
+apps/desktop/release/
+apps/desktop/resources/bin/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
